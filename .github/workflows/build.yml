@@ -1,5 +1,7 @@
 name: build
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -14,7 +16,12 @@ jobs:
         with:
           gradle-version: "8.9"
       - run: gradle -p OxygenAdaptive assembleDebug
-      - uses: actions/upload-artifact@v4
-        with:
-          name: apk
-          path: OxygenAdaptive/app/build/outputs/apk/debug/*.apk
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp OxygenAdaptive/app/build/outputs/apk/debug/app-debug.apk OxygenAdaptive.apk
+          gh release create "v1.0.${{ github.run_number }}" OxygenAdaptive.apk \
+            --target "${{ github.sha }}" \
+            --title "Oxygen Adaptive v1.0.${{ github.run_number }}" \
+            --notes "Automated build"
